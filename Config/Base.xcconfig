@@ -1,14 +1,13 @@
 // Build settings shared by every target.
 //
-// This fork builds under its own team and bundle identifier so Xcode Cloud,
-// which never sees the ignored Config/Signing.xcconfig, can sign it. A local
-// Config/Signing.xcconfig still overrides both.
+// Signing identity lives in Config/Signing.xcconfig, which is not checked in.
+// Copy Config/Signing.example.xcconfig to Config/Signing.xcconfig and fill in
+// your own team to build for a device or to archive.
 
 MARKETING_VERSION = 1.6.6
 CURRENT_PROJECT_VERSION = 19
 
-DEVELOPMENT_TEAM = 4P274Q2A6Y
-OPENSCREENS_BUNDLE_ID = com.redantelope.openscreens
+OPENSCREENS_BUNDLE_ID = com.burakgon.openscreens
 OPENSCREENS_APP_GROUP = group.$(OPENSCREENS_BUNDLE_ID)
 
 SWIFT_VERSION = 6.0
