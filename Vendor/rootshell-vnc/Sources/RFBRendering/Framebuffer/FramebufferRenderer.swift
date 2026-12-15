@@ -72,6 +72,21 @@ public final class FramebufferRenderer: @unchecked Sendable {
         // written some of its pixels.
         noteDamage(for: rect, payload: data)
         switch rect.encoding {
+        case .zlib, .zrle, .tight:
+            // These decoders size their working buffers from the rectangle's
+            // declared width and height, so a header claiming 65535×65535
+            // would ask for gigabytes before any data is checked. A server
+            // only ever has reason to draw inside the framebuffer.
+            guard Int(rect.x) + Int(rect.width) <= framebuffer.width,
+                  Int(rect.y) + Int(rect.height) <= framebuffer.height else {
+                throw RenderingError.invalidTileData(
+                    "\(rect.width)×\(rect.height) rectangle at (\(rect.x), \(rect.y)) "
+                        + "lies outside the \(framebuffer.width)×\(framebuffer.height) framebuffer")
+            }
+        default:
+            break
+        }
+        switch rect.encoding {
         case .raw:
             rawDecoder.render(
                 rect: rect, data: data,

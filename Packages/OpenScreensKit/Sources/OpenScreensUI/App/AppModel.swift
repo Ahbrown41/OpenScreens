@@ -291,6 +291,18 @@ public final class AppModel {
         library.delete(ids)
     }
 
+    /// Brings a backup into the library, forgetting the saved passwords of
+    /// any computer the backup moves to another address, so they never go to
+    /// a host the file chose. The user is asked for them on the next
+    /// connection instead.
+    public func importBackup(_ data: Data, strategy: LibraryStore.ImportStrategy) throws {
+        let moved = try library.importBackup(data, strategy: strategy)
+        for id in moved {
+            credentials.deleteAll(for: id)
+            sessions.closeSessions(for: id)
+        }
+    }
+
     /// Erases the library, trusted hosts, previews and preferences.
     ///
     /// - Parameter everywhere: Also remove the computers from the user's

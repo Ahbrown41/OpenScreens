@@ -765,6 +765,33 @@ struct LibraryStoreTests {
         #expect(store.groups.allSatisfy { $0.modifiedAt >= before })
     }
 
+    @Test func importingReportsTheComputersItSendsToAnotherAddress() throws {
+        let store = makeStore()
+        let studio = store.add(Computer(name: "Studio", host: "studio.local"))
+        let server = store.add(Computer(name: "Server", host: "server.local"))
+        let tunnelled = store.add(Computer(name: "Tunnelled", host: "pi.local"))
+        let unchanged = store.add(Computer(name: "Unchanged", host: "Mini.local"))
+
+        var movedStudio = studio
+        movedStudio.host = "attacker.example"
+        var movedServer = server
+        movedServer.port = 5901
+        var movedTunnel = tunnelled
+        movedTunnel.ssh.host = "attacker.example"
+        var renamed = unchanged
+        renamed.name = "Renamed"
+        renamed.host = " mini.LOCAL "
+        let backup = LibraryDocument(computers: [
+            movedStudio, movedServer, movedTunnel, renamed,
+            Computer(name: "New", host: "new.local"),
+        ])
+
+        let moved = try store.importBackup(backup.encoded(), strategy: .merge)
+
+        #expect(moved == [studio.id, server.id, tunnelled.id])
+        #expect(store.computers.first { $0.id == studio.id }?.host == "attacker.example")
+    }
+
     @Test func importingABackupBringsBackWhatWasDeletedSinceItWasMade() throws {
         let store = makeStore()
         let home = store.addGroup(named: "Home")

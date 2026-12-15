@@ -656,9 +656,6 @@ enum DebugAutomation {
                 session.typePassword()
             case "lock":
                 session.end()
-            case "w":
-                try? await Task.sleep(for: .milliseconds(Int(argument) ?? 100))
-                continue
             default:
                 print("automation: unknown key step \(step)")
             }

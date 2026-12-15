@@ -454,7 +454,7 @@ struct PrivacySettingsPane: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                try model.library.importBackup(Data(contentsOf: url), strategy: .merge)
+                try model.importBackup(Data(contentsOf: url), strategy: .merge)
             } catch {
                 importError = String(localized: "That file is not an OpenScreens library backup.")
             }
@@ -499,7 +499,7 @@ struct PrivacySettingsPane: View {
     private func restore(_ backup: LibraryStore.BackupFile) {
         guard let data = try? Data(contentsOf: backup.url) else { return }
         do {
-            try model.library.importBackup(data, strategy: .merge)
+            try model.importBackup(data, strategy: .merge)
         } catch {
             importError = String(localized: "That backup could not be read.")
         }
