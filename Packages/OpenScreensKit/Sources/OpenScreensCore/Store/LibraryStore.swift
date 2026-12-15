@@ -320,10 +320,23 @@ public final class LibraryStore {
     /// whatever happened to those computers and groups since it was made —
     /// later edits and later deletions alike, here and, once synced, on the
     /// user's other devices.
-    public func importBackup(_ data: Data, strategy: ImportStrategy) throws {
+    ///
+    /// - Returns: The computers already here that the backup sends to another
+    ///   address. Their saved passwords are keyed by ID alone, so the caller
+    ///   must forget them: otherwise a file that reuses a known ID with a host
+    ///   of its choosing would collect the password on the next connection.
+    @discardableResult
+    public func importBackup(_ data: Data, strategy: ImportStrategy) throws -> Set<Computer.ID> {
         var incoming = try LibraryDocument.decode(data)
         let now = Date.now
         let current = document
+
+        let currentByID = Dictionary(current.computers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let moved = Set(incoming.computers.compactMap { computer -> Computer.ID? in
+            guard let existing = currentByID[computer.id],
+                  !Self.sameDestinations(existing, computer) else { return nil }
+            return computer.id
+        })
 
         // What is known about each item so far, to stamp the restored copy
         // later than all of it.
@@ -366,6 +379,19 @@ public final class LibraryStore {
             apply(replaced)
         }
         didChange()
+        return moved
+    }
+
+    /// Whether two copies of a computer send its passwords to the same places:
+    /// the screen sharing address and the SSH tunnel's.
+    static func sameDestinations(_ a: Computer, _ b: Computer) -> Bool {
+        func normalized(_ host: String) -> String {
+            host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        return normalized(a.host) == normalized(b.host)
+            && a.port == b.port
+            && normalized(a.ssh.host) == normalized(b.ssh.host)
+            && a.ssh.port == b.ssh.port
     }
 
     /// Removes every computer and group, here and — through sync — on the

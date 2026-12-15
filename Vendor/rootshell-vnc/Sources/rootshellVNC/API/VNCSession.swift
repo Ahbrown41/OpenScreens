@@ -5643,13 +5643,18 @@ public final class VNCSession {
             } else {
                 await transport.setAppleMediaSenderClockSink(nil)
             }
+            // The transport keeps this sink, so it must keep neither the
+            // transport nor this session, which owns the transport.
+            let weakSelf = WeakSendableReference(self)
+            let weakTransport = WeakSendableReference(transport)
+            let weakSinkManager = WeakSendableReference(sinkManager)
             await transport.setAppleMediaGenerationSink { generation, numberOfTiles in
                 generationTransitionKick()
                 playbackSynchronizer?.reset()
                 videoPacketCoalescer.discardPending()
                 secondaryVideoPacketCoalescer?.discardPending()
                 queue.async {
-                    sinkManager.prepareForStreamReconfiguration(
+                    weakSinkManager.object?.prepareForStreamReconfiguration(
                         mediaGeneration: generation,
                         numberOfTiles: numberOfTiles)
                     decodedBands.reset()
@@ -5673,11 +5678,11 @@ public final class VNCSession {
                     // media. Require every new tile to decode before declaring
                     // this generation live, otherwise the atomic renderer can
                     // retain the old whole-screen frame forever.
-                    Task { [weak self, weak transport, weak sinkManager, recoveryCoordinator] in
+                    Task { [recoveryCoordinator] in
                         for attempt in 1...8 {
                             try? await Task.sleep(for: .seconds(1))
-                            guard let transport,
-                                  let manager = sinkManager,
+                            guard let transport = weakTransport.object,
+                                  let manager = weakSinkManager.object,
                                   manager.isStreamActive,
                                   manager.currentMediaGeneration == generation else { return }
                             let decoded = decodedBands.count
@@ -5687,15 +5692,15 @@ public final class VNCSession {
                                         "Media generation \(generation) ready: "
                                             + "\(decoded)/\(numberOfTiles) tiles decoded")
                                 }
-                                await MainActor.run { [weak self] in
-                                    self?.noteMediaBootstrapHealthy()
+                                await MainActor.run {
+                                    weakSelf.object?.noteMediaBootstrapHealthy()
                                 }
                                 return
                             }
                             if numberOfTiles == 1, decoded == 0, attempt >= 3,
                                await transport.videoSourceCount == 0 {
-                                await MainActor.run { [weak self] in
-                                    self?.forceMediaBootstrapReconnect(
+                                await MainActor.run {
+                                    weakSelf.object?.forceMediaBootstrapReconnect(
                                         reason: "one-picture reconfiguration produced no video source",
                                         retryTilesPerFrame: 4)
                                 }
@@ -5714,13 +5719,13 @@ public final class VNCSession {
                         // Still dead after the FIR ladder: this generation's
                         // bootstrap was lost and the server will not replace
                         // it in-session. Reconnect with a gentler burst.
-                        guard let manager = sinkManager,
+                        guard let manager = weakSinkManager.object,
                               manager.isStreamActive,
                               manager.currentMediaGeneration == generation else { return }
                         let decoded = decodedBands.count
                         guard decoded < numberOfTiles else { return }
-                        await MainActor.run { [weak self] in
-                            self?.forceMediaBootstrapReconnect(
+                        await MainActor.run {
+                            weakSelf.object?.forceMediaBootstrapReconnect(
                                 reason: "generation \(generation): \(decoded)/"
                                     + "\(numberOfTiles) tiles decoding",
                                 retryTilesPerFrame:
@@ -6488,5 +6493,16 @@ final class BandFrameCoalescer: @unchecked Sendable {
                 hopLatencyNanos: hopLatency,
                 setBandsNanos: DispatchTime.now().uptimeNanoseconds &- started)
         }
+    }
+}
+
+/// A weak reference that a `@Sendable` closure can carry. A `[weak x]`
+/// capture is a mutable variable, which concurrently-executing code may not
+/// capture; this holds the same weak reference behind an immutable value.
+private final class WeakSendableReference<Object: AnyObject & Sendable>: Sendable {
+    nonisolated(unsafe) private(set) weak var object: Object?
+
+    init(_ object: Object) {
+        self.object = object
     }
 }

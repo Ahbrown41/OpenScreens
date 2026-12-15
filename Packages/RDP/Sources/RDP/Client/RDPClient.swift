@@ -165,6 +165,15 @@ public actor RDPClient {
             // Standard RDP Security: RC4 and a key nobody checks. Not done.
             throw RDPError.negotiationFailed(.sslNotAllowed)
         }
+        guard protocols.isSuperset(of: selected) else {
+            throw RDPError.malformed("the server chose security it was not offered")
+        }
+        if hasPassword, !selected.contains(.hybrid), !selected.contains(.hybridEx) {
+            // Without NLA the password goes out in the Client Info PDU, readable
+            // by whoever holds the TLS key. Someone in the middle can answer
+            // "TLS only" to get it; with NLA they get at most a hash to crack.
+            throw RDPError.networkLevelAuthenticationDeclined
+        }
         selectedProtocol = selected.rawValue
 
         continuation.yield(.phase(.securing))

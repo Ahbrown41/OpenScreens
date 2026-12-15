@@ -33,6 +33,8 @@ enum RDPMessages {
             return String(localized: "The computer only offers the old Remote Desktop security, which anyone on the network could read. Turn on Network Level Authentication for Remote Desktop on it.")
         case .negotiationFailed:
             return String(localized: "The computer turned down the security OpenScreens offered.")
+        case .networkLevelAuthenticationDeclined:
+            return String(localized: "The computer would not use Network Level Authentication, so OpenScreens did not send it the password: anyone intercepting the connection could have read it. Turn on Network Level Authentication for Remote Desktop on the computer.")
         case .tlsFailed(let detail):
             return String(localized: "A protected connection to the computer could not be set up. \(detail)")
         case .serverIdentityMismatch:

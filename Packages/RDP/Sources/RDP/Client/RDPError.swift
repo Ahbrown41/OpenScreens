@@ -18,6 +18,10 @@ public enum RDPError: Error, Equatable, Sendable {
 
     /// The server turned down every kind of security offered to it.
     case negotiationFailed(NegotiationFailure)
+    /// The server would not sign in with Network Level Authentication, so
+    /// the password would have gone to it in the clear inside TLS. Anyone in
+    /// the middle whose certificate was accepted could read it; not sent.
+    case networkLevelAuthenticationDeclined
     /// TLS could not be set up.
     case tlsFailed(String)
     /// The certificate the server presented was not accepted.

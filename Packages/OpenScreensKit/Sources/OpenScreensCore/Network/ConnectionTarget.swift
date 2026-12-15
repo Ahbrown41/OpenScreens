@@ -58,8 +58,7 @@ public struct ConnectionTarget: Hashable, Sendable {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains(" ") else { return nil }
 
-        if let schemeEnd = trimmed.range(of: "://") {
-            let scheme = trimmed[..<schemeEnd.lowerBound].lowercased()
+        if trimmed.range(of: "://") != nil {
             guard let url = URL(string: trimmed) else { return nil }
             self.init(url: url, schemes: ConnectionTarget.typedSchemes)
             return

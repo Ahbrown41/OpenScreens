@@ -412,7 +412,7 @@ public final class VideoBandLayerRenderer {
             displayLayer.controlTimebase != nil
                 && $0 > now &+ Self.presentationLeadNanos && $0 < now &+ Self.longestWaitNanos ? $0 : nil
         }
-        if let timed {
+        if timed != nil {
             pacedCommitCount &+= 1
         }
         if let sampleBuffer = Self.makeDisplaySample(from: frame, presentAt: timed) {
